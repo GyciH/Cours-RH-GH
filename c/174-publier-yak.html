@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>174 · Publier un plugin avec Yak</title>
+<link href="trame.css" rel="stylesheet"/>
+</head>
+<body class="partie-3">
+<!-- ============ PAGE 1 · LE CONCEPT ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div>
+<p class="rubrique">Le concept</p>
+<h1>Publier un plugin avec Yak</h1>
+<p class="chapeau">Un plugin qui marche sur ton poste n'est qu'à moitié fini : il doit encore arriver chez les autres, et les suivre de version en version. Rhino a pour cela un gestionnaire de paquets, et un outil en ligne de commande, Yak, qui empaquette et publie.</p>
+<div class="meta">
+<span class="pastille"><b>50 min</b> de lecture et de pratique</span>
+<span class="pastille">Niveau · <b>intermédiaire</b></span>
+<span class="pastille">Prérequis · <b>163</b>, <b>47</b></span>
+<span class="pastille">Exemples · <b>Yak, PackageManager, MSBuild</b></span>
+</div>
+<div class="panneau" style="padding:5mm 6mm 3mm; margin-bottom:5mm;">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Du dossier de compilation au gestionnaire de paquets de Rhino</text>
+<rect fill="#fff" height="60" rx="6" stroke="#1565C0" stroke-width="1.4" width="104" x="16" y="66"></rect>
+<text fill="#1565C0" font-size="9" font-weight="700" text-anchor="middle" x="68" y="90">Compiler</text>
+<text class="mono" fill="#2B2F33" font-size="7.4" style="font-size:7.4px" text-anchor="middle" x="68" y="108">.gha, .rhp, .dll</text>
+<circle cx="24" cy="66" fill="#2E7D32" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="24" y="69.2">1</text>
+<line stroke="#6B7378" stroke-width="1" x1="120" x2="132" y1="96" y2="96"></line><polygon fill="#6B7378" points="132,96 125.6,98.7 125.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#7B1FA2" stroke-width="1.4" width="104" x="132" y="66"></rect>
+<text fill="#7B1FA2" font-size="9" font-weight="700" text-anchor="middle" x="184" y="90">Décrire</text>
+<text class="mono" fill="#2B2F33" font-size="7.4" style="font-size:7.4px" text-anchor="middle" x="184" y="108">manifest.yml</text>
+<circle cx="140" cy="66" fill="#1565C0" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="140" y="69.2">2</text>
+<line stroke="#6B7378" stroke-width="1" x1="236" x2="248" y1="96" y2="96"></line><polygon fill="#6B7378" points="248,96 241.6,98.7 241.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#E65100" stroke-width="1.4" width="104" x="248" y="66"></rect>
+<text fill="#E65100" font-size="9" font-weight="700" text-anchor="middle" x="300" y="90">Empaqueter</text>
+<text class="mono" fill="#2B2F33" font-size="7.4" style="font-size:7.4px" text-anchor="middle" x="300" y="108">yak build → .yak</text>
+<circle cx="256" cy="66" fill="#7B1FA2" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="256" y="69.2">3</text>
+<line stroke="#6B7378" stroke-width="1" x1="352" x2="364" y1="96" y2="96"></line><polygon fill="#6B7378" points="364,96 357.6,98.7 357.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#C62828" stroke-width="1.4" width="104" x="364" y="66"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="416" y="90">Publier</text>
+<text class="mono" fill="#2B2F33" font-size="7.4" style="font-size:7.4px" text-anchor="middle" x="416" y="108">yak push</text>
+<circle cx="372" cy="66" fill="#E65100" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="372" y="69.2">4</text>
+<line stroke="#6B7378" stroke-width="1" x1="468" x2="480" y1="96" y2="96"></line><polygon fill="#6B7378" points="480,96 473.6,98.7 473.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#2E7D32" stroke-width="1.4" width="104" x="480" y="66"></rect>
+<text fill="#2E7D32" font-size="9" font-weight="700" text-anchor="middle" x="532" y="90">Installer</text>
+<text class="mono" fill="#2B2F33" font-size="7.4" style="font-size:7.4px" text-anchor="middle" x="532" y="108">PackageManager</text>
+<circle cx="488" cy="66" fill="#C62828" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="488" y="69.2">5</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="156">Côté auteur : 1 à 4. Côté utilisateur : un clic sur Installer, et les mises à jour suivent.</text>
+</svg>
+</div>
+<div class="deuxcol">
+<div>
+<h3>L'idée en une phrase</h3>
+<p>Yak empaquette les fichiers compilés d'un plugin et un manifeste (nom, version, auteurs) dans un fichier .yak, puis le publie sur le serveur de McNeel ; les utilisateurs l'installent et le mettent à jour depuis PackageManager. Une version publiée est définitive.</p>
+<h3 style="margin-top:4mm">La situation</h3>
+<p class="situation">Tu envoies ton .gha par courriel à trois collègues. Deux le débloquent mal, un le copie au mauvais endroit, et à la version suivante tout recommence. Publié avec Yak, le plugin s'installe d'un clic depuis PackageManager, et la mise à jour s'annonce d'elle-même.</p>
+</div>
+<div>
+<h3>À la fin, tu sais</h3>
+<ol class="objectifs">
+<li>décrire un paquet par son manifeste ;</li>
+<li>numéroter les versions de façon lisible ;</li>
+<li>empaqueter pour plusieurs cibles ;</li>
+<li>publier, tester et retirer une version.</li>
+</ol>
+</div>
+</div>
+<div class="encadre" style="margin-top:4mm">
+<span class="titre">À retenir</span>
+    Compiler, décrire (manifest.yml), empaqueter (yak build), publier (yak push) : l'utilisateur n'a plus qu'à installer. Un numéro de version désigne un contenu une fois pour toutes ; on teste sur le serveur de test et on retire (yank) plutôt que de supprimer.
+  </div>
+<div class="folio">1</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+<!-- ============ PAGE 2 · LE MANIFESTE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div>
+<p class="rubrique">Schéma 1 · Le manifeste</p>
+<h2>Décrire le paquet</h2>
+<p style="max-width:165mm">Un paquet Yak est un dossier qui contient les fichiers du plugin et un manifest.yml. La commande yak spec en propose un d'après les fichiers trouvés ; on le complète : nom unique, version, auteurs, description, adresse, mots-clés, icône.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Le manifeste : ce que le serveur et le gestionnaire affichent du paquet</text>
+<rect fill="#fff" height="140" rx="5" stroke="#2B2F33" width="300" x="30" y="40"></rect>
+<text class="mono" fill="#7B1FA2" font-size="8" font-weight="700" style="font-size:8px" text-anchor="start" x="44" y="60">name: magpie</text>
+<text class="mono" fill="#E65100" font-size="8" font-weight="700" style="font-size:8px" text-anchor="start" x="44" y="77">version: 0.3.0</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="44" y="94">authors:</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="44" y="111">- Jérémy Carolus</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="44" y="128">description: Formation auto-corrective…</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="44" y="145">url: https://…</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="44" y="162">keywords: [grasshopper, formation]</text>
+<circle cx="24" cy="56" fill="#2E7D32" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="24" y="59.2">1</text>
+<circle cx="24" cy="73" fill="#1565C0" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="24" y="76.2">2</text>
+<text fill="#7B1FA2" font-size="8.6" font-weight="700" text-anchor="start" x="360" y="62">Le nom</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="360" y="78">unique sur le serveur, en minuscules</text>
+<text fill="#E65100" font-size="8.6" font-weight="700" text-anchor="start" x="360" y="104">La version</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="360" y="120">jamais republiée sous le même numéro</text>
+<text fill="#2B2F33" font-size="8.6" font-weight="700" text-anchor="start" x="360" y="146">Le reste</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="360" y="162">ce que lit l'utilisateur qui cherche</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · invite de commandes, dans le dossier de sortie</span>cd bin\Release\dist                         # .gha, .dll, icône
+"C:\Program Files\Rhino 8\System\Yak.exe" spec   # propose manifest.yml
+notepad manifest.yml                        # compléter : description, url…
+"C:\Program Files\Rhino 8\System\Yak.exe" build  # produit le fichier .yak</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Le nom</h3>
+<p>Le nom est unique sur le serveur et lié à ton compte au premier envoi. On le choisit court, en minuscules, et on le garde.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Une seule source</h3>
+<p>La version et l'auteur viennent d'un réglage commun du projet ; le manifeste les reprend, au lieu d'en tenir une seconde copie à la main.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Laisser le manifeste proposé tel quel. La description vide et les mots-clés absents rendent le paquet introuvable dans PackageManager.
+  </div>
+<div class="folio">2</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+<!-- ============ PAGE 3 · LES VERSIONS ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div>
+<p class="rubrique">Schéma 2 · Les versions</p>
+<h2>Un numéro qui dit ce qui change</h2>
+<p style="max-width:165mm">La version suit le schéma MAJEUR.MINEUR.CORRECTIF : on augmente le correctif pour une réparation, le mineur pour un ajout compatible, le majeur pour un changement qui casse. Avant 1.0, le paquet est en phase de mise au point.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Un numéro de version qui dit ce qui a changé : MAJEUR.MINEUR.CORRECTIF</text>
+<text class="mono" fill="#1F5F7A" font-size="26" font-weight="700" style="font-size:26px" text-anchor="middle" x="300" y="84">1 . 4 . 2</text>
+<line stroke="#C62828" stroke-width="1.2" x1="228" x2="228" y1="96" y2="122"></line><polygon fill="#C62828" points="228,122 225.3,115.6 230.7,115.6"></polygon>
+<text fill="#C62828" font-size="8.4" font-weight="700" text-anchor="middle" x="228" y="138">majeur</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="228" y="152">on casse</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="228" y="163">quelque chose</text>
+<line stroke="#1565C0" stroke-width="1.2" x1="300" x2="300" y1="96" y2="122"></line><polygon fill="#1565C0" points="300,122 297.3,115.6 302.7,115.6"></polygon>
+<text fill="#1565C0" font-size="8.4" font-weight="700" text-anchor="middle" x="300" y="138">mineur</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="300" y="152">on ajoute</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="300" y="163">sans casser</text>
+<line stroke="#2E7D32" stroke-width="1.2" x1="372" x2="372" y1="96" y2="122"></line><polygon fill="#2E7D32" points="372,122 369.3,115.6 374.7,115.6"></polygon>
+<text fill="#2E7D32" font-size="8.4" font-weight="700" text-anchor="middle" x="372" y="138">correctif</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="372" y="152">on répare</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="188">Avant 1.0 (0.x.y), tout peut encore changer : c'est le signal d'une phase pilote.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Repère · le changement et le numéro</span>0.3.0 → 0.3.1     correctif : un bogue réparé
+0.3.1 → 0.4.0     mineur : un composant ajouté, rien de cassé
+0.9.2 → 1.0.0     première version stable
+1.4.2 → 2.0.0     majeur : un paramètre retiré, les fichiers sont à revoir</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Définitive</h3>
+<p>Le serveur refuse un second envoi sous un numéro existant : on corrige, on change le numéro, on republie.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Retirer</h3>
+<p>yak yank masque une version aux nouvelles installations sans la retirer des postes qui l'ont déjà.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Corriger un bogue et republier sous le même numéro « pour ne pas faire de bruit ». C'est refusé, et l'idée même casse la confiance : un numéro doit désigner un seul contenu.
+  </div>
+<div class="folio">3</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+<!-- ============ PAGE 4 · PUBLIER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div>
+<p class="rubrique">Schéma 3 · Publier</p>
+<h2>Cibles, test, publication</h2>
+<p style="max-width:165mm">Un même paquet peut contenir plusieurs compilations, une par cible .NET, et son nom porte la version de Rhino et les systèmes visés. On le publie d'abord sur le serveur de test, on l'installe, puis on le pousse sur le serveur public.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Un paquet, plusieurs cibles : le gestionnaire installe celle qui convient</text>
+<rect fill="#fff" height="136" rx="5" stroke="#2B2F33" width="250" x="30" y="44"></rect>
+<text class="mono" fill="#E65100" font-size="8" font-weight="700" style="font-size:8px" text-anchor="start" x="44" y="62">magpie-0.3.0-rh8_0-any.yak</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="56" y="86">manifest.yml</text>
+<text class="mono" fill="#1565C0" font-size="8" style="font-size:8px" text-anchor="start" x="56" y="106">net48/  MagpieApprenant.gha</text>
+<text class="mono" fill="#2E7D32" font-size="8" style="font-size:8px" text-anchor="start" x="56" y="126">net7.0/ MagpieApprenant.gha</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="56" y="146">icon.png</text>
+<text class="mono" fill="#E65100" font-size="8.6" font-weight="700" style="font-size:8.6px" text-anchor="start" x="310" y="62">rh8_0</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="start" x="366" y="62">la version de Rhino visée</text>
+<text class="mono" fill="#E65100" font-size="8.6" font-weight="700" style="font-size:8.6px" text-anchor="start" x="310" y="84">any / win / mac</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="start" x="426" y="84">les systèmes</text>
+<text fill="#1565C0" font-size="7.8" font-weight="700" text-anchor="start" x="310" y="118">Rhino 8 sur .NET Framework</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="310" y="132">charge net48</text>
+<text fill="#2E7D32" font-size="7.8" font-weight="700" text-anchor="start" x="310" y="156">Rhino 8 sur .NET 7 (et Mac)</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="310" y="170">charge net7.0</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Repère · publier sans risque</span>yak login                                          une fois, compte Rhino
+yak push --source https://test.yak.rhino3d.com magpie-0.3.0-rh8_0-any.yak
+  → installer depuis ce serveur de test, vérifier dans un Rhino propre
+yak push magpie-0.3.0-rh8_0-any.yak               serveur public
+yak yank magpie 0.3.0                             masquer si besoin</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Plusieurs cibles</h3>
+<p>Avec des sous-dossiers net48 et net7.0, Rhino 8 charge la compilation qui correspond à son environnement .NET.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Tester installé</h3>
+<p>Installer depuis le paquet révèle ce qui manque : une DLL oubliée, une ressource lue depuis le dossier de compilation.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Tester seulement depuis le dossier de compilation. Le plugin y trouve des fichiers que le paquet n'emporte pas ; installé chez l'utilisateur, il échoue au chargement.
+  </div>
+<div class="folio">4</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+<!-- ============ PAGE 5 · MISE EN PRATIQUE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div>
+<p class="rubrique">Mise en pratique</p>
+<h2>Empaqueter, installer, vérifier</h2>
+<p style="max-width:165mm; font-size:9pt">Tu empaquettes un plugin Grasshopper déjà compilé, tu l'installes localement depuis le fichier .yak, puis tu prépares sa version suivante.</p>
+<div class="deuxcol" style="grid-template-columns: 1.25fr 1fr; margin-top:3mm">
+<div>
+<h3>Exercice guidé</h3>
+<ol class="etapes">
+<li>Copie dans un dossier dist le .gha compilé de ton plugin (cours 12), ses DLL et une icône PNG.</li>
+<li>Dans dist, lance <span class="cmd">Yak.exe spec</span> (dossier System de Rhino 8), puis complète manifest.yml.</li>
+<li>Lance <span class="cmd">Yak.exe build</span> et note le nom du fichier .yak produit.</li>
+<li>Retire le plugin de tes dossiers de chargement manuels, puis installe le paquet : <span class="cmd">Yak.exe install</span> suivi du chemin du fichier .yak.</li>
+<li>Redémarre Rhino, ouvre <span class="cmd">PackageManager</span>, onglet Installés, puis Grasshopper.</li>
+<li>Change la version du projet en correctif suivant, recompile, et refais spec et build.</li>
+</ol>
+</div>
+<div>
+<div class="encadre resultat">
+<span class="titre">Résultat attendu</span>
+        Un fichier <b>.yak</b> nommé d'après le paquet, la version, la version de Rhino et les systèmes apparaît. Après installation, PackageManager <b>liste</b> le plugin dans Installés, et ses composants sont dans Grasshopper sans copie manuelle. Le second build produit un fichier au <b>nouveau numéro</b>.
+      </div>
+<div class="encadre defi" style="margin-top:4mm">
+<span class="titre">Défi</span>
+        Explique ce que tu ferais si la version publiée hier contient un bogue grave, sachant que certains l'ont déjà installée.
+      </div>
+</div>
+</div>
+<p class="rubrique" style="margin-top:5mm">Dans tes projets</p>
+<p style="font-size:8.8pt; margin-bottom:2mm">Le plugin Magpie tient dans un seul fichier les cibles, la version et l'auteur de tous ses .gha : ce que reprend son paquet Yak.</p>
+<div class="code-zone">
+<div class="code">
+<div class="l"><span class="cm">magpie/plugin/Directory.Build.props</span></div>
+<div class="l k1"><span class="n">23</span>&lt;TargetFrameworks&gt;net7.0-windows;net7.0&lt;/TargetFrameworks&gt;<span class="rep r1">1</span></div>
+<div class="l k2"><span class="n">31</span>&lt;!-- Specifies information for Assembly and Yak --&gt;<span class="rep r2">2</span></div>
+<div class="l k3"><span class="n">37</span>&lt;Version&gt;0.3.0&lt;/Version&gt;<span class="rep r3">3</span></div>
+<div class="l k2"><span class="n">38</span>&lt;Company&gt;CJ-Developpement&lt;/Company&gt;<span class="rep r2">2</span></div>
+<div class="l k2"><span class="n">39</span>&lt;Authors&gt;Jérémy Carolus&lt;/Authors&gt;<span class="rep r2">2</span></div>
+</div>
+<ul class="notes">
+<li><span class="rep r1">1</span><b>Les cibles</b>Windows et .NET 7.</li>
+<li><span class="rep r2">2</span><b>Une seule source</b>Assembly et Yak.</li>
+<li><span class="rep r3">3</span><b>La version</b>Phase pilote : 0.x.</li>
+</ul>
+</div>
+<p class="rubrique" style="margin-top:6mm">Vérifie ton travail</p>
+<ul style="list-style:none; padding:0; margin:0; font-size:8.8pt; line-height:1.45">
+<li style="margin-bottom:1.6mm">☐ Le manifeste a une description et des mots-clés.</li>
+<li style="margin-bottom:1.6mm">☐ Le plugin se charge depuis le paquet, pas depuis le dossier de compilation.</li>
+<li style="margin-bottom:1.6mm">☐ PackageManager affiche la bonne version.</li>
+<li style="margin-bottom:1.6mm">☐ Les deux fichiers .yak ont des numéros différents.</li>
+</ul>
+<div class="folio">5</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+
+
+<!-- ============ PAGE 6 · REPÈRES ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3A</b> · Le plugin Grasshopper</span><b>Cours 174</b></div><p class="rubrique">Repères</p><h2>Aide-mémoire et glossaire</h2>
+
+
+
+
+<p class="rubrique" style="">En résumé</p>
+<div class="encadre" style="font-size:8.6pt">Yak empaquette un plugin : yak spec propose le manifest.yml (nom, version, auteurs, description), yak build produit un .yak nommé d'après la version de Rhino et les systèmes visés, yak push le publie, d'abord sur le serveur de test. Les utilisateurs l'installent depuis PackageManager. Une version suit MAJEUR.MINEUR.CORRECTIF, n'est jamais republiée, et se retire par yak yank.</div>
+<p class="rubrique" style="margin-top:4mm">Le défi, une solution</p>
+<p style="font-size:8.4pt; line-height:1.45">Corriger, augmenter le correctif (0.3.0 vers 0.3.1), empaqueter et publier la nouvelle version : PackageManager proposera la mise à jour. Puis retirer la version fautive avec yak yank, pour que personne ne l'installe encore, sans casser ceux qui l'ont. Republier sous 0.3.0 est impossible, et ce serait trompeur.</p>
+<p class="rubrique" style="margin-top:4mm">Aide-mémoire</p>
+<table class="aide">
+<thead><tr><th>Commande</th><th>Ce qu'elle fait</th><th>Quand</th></tr></thead>
+<tbody>
+<tr><td class="c">yak spec</td><td>proposer un manifest.yml</td><td>dans le dossier de sortie</td></tr>
+<tr><td class="c">yak build</td><td>produire le fichier .yak</td><td>après chaque version</td></tr>
+<tr><td class="c">yak push --source …test…</td><td>publier sur le serveur de test</td><td>avant le public</td></tr>
+<tr><td class="c">yak push</td><td>publier sur le serveur public</td><td>version vérifiée</td></tr>
+<tr><td class="c">yak yank</td><td>masquer une version</td><td>version fautive</td></tr>
+<tr><td class="c">PackageManager</td><td>installer, mettre à jour</td><td>côté utilisateur</td></tr>
+</tbody>
+</table>
+<p class="rubrique" style="margin-top:4mm">Glossaire</p>
+<dl class="glossaire">
+<dt>Yak</dt><dd>L'outil de paquets de Rhino, en ligne de commande.</dd>
+<dt>Manifeste</dt><dd>Le fichier manifest.yml qui décrit le paquet.</dd>
+<dt>Version sémantique</dt><dd>Un numéro MAJEUR.MINEUR.CORRECTIF qui dit ce qui a changé.</dd>
+<dt>Distribution</dt><dd>La version de Rhino et les systèmes visés par un paquet.</dd>
+<dt>Yank</dt><dd>Retirer une version de la liste sans la supprimer des postes.</dd>
+</dl>
+<p class="plusloin" style="margin-top:3mm"><b>Pour aller plus loin</b> · la fiche récap de la partie 3. Le guide « Creating a Yak package » sur developer.rhino3d.com.</p>
+<div style="position:absolute; left:16mm; right:16mm; bottom:20mm; border-top:.3mm solid var(--line); padding-top:3mm; display:flex; justify-content:space-between; font-size:8.6pt;">
+<span>Cours terminé le ____ / ____ / ________</span><span>Suite : cours 09</span>
+</div>
+<div class="folio">6</div>
+<div class="pied">Cours 174 · Publier un plugin avec Yak</div>
+</section>
+</body>
+</html>

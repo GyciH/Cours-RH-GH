@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>175 · Rhino.Inside</title>
+<link href="trame.css" rel="stylesheet"/>
+</head>
+<body class="partie-3">
+<!-- ============ PAGE 1 · LE CONCEPT ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div>
+<p class="rubrique">Le concept</p>
+<h1>Rhino.Inside</h1>
+<p class="chapeau">Rhino n'est pas obligé d'être le programme qu'on lance. Rhino.Inside charge son moteur dans le processus d'un autre programme : Revit, une application console, un moteur de jeu. RhinoCommon et Grasshopper y travaillent alors en mémoire, sans fichier d'échange.</p>
+<div class="meta">
+<span class="pastille"><b>50 min</b> de lecture et de pratique</span>
+<span class="pastille">Niveau · <b>avancé</b></span>
+<span class="pastille">Prérequis · <b>167</b>, <b>173</b></span>
+<span class="pastille">Exemples · <b>RhinoCore, Rhino.Inside.Revit, application console</b></span>
+</div>
+<div class="panneau" style="padding:5mm 6mm 3mm; margin-bottom:5mm;">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Rhino.Inside : le moteur de Rhino chargé dans le processus d'un autre programme</text>
+<rect fill="#fff" height="124" rx="8" stroke="#2B2F33" stroke-width="1.2" width="540" x="30" y="40"></rect>
+<text fill="#2B2F33" font-size="8.4" font-weight="700" text-anchor="start" x="44" y="58">Processus hôte : Revit, une application console, un moteur de jeu…</text>
+<rect fill="#fff" height="56" rx="6" stroke="#1565C0" stroke-width="1.4" width="118" x="44" y="76"></rect>
+<text fill="#1565C0" font-size="8.8" font-weight="700" text-anchor="middle" x="103" y="98">Code de l'hôte</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="103" y="116">son interface, ses données</text>
+<circle cx="52" cy="76" fill="#2E7D32" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="52" y="79.2">1</text>
+<line stroke="#6B7378" stroke-width="1" x1="162" x2="174" y1="104" y2="104"></line><polygon fill="#6B7378" points="174,104 167.6,106.7 167.6,101.3"></polygon>
+<rect fill="#fff" height="56" rx="6" stroke="#E65100" stroke-width="1.4" width="118" x="174" y="76"></rect>
+<text fill="#E65100" font-size="8.8" font-weight="700" text-anchor="middle" x="233" y="98">RhinoCore</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="233" y="116">le moteur, sans fenêtre</text>
+<circle cx="182" cy="76" fill="#1565C0" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="182" y="79.2">2</text>
+<line stroke="#6B7378" stroke-width="1" x1="292" x2="304" y1="104" y2="104"></line><polygon fill="#6B7378" points="304,104 297.6,106.7 297.6,101.3"></polygon>
+<rect fill="#fff" height="56" rx="6" stroke="#7B1FA2" stroke-width="1.4" width="118" x="304" y="76"></rect>
+<text fill="#7B1FA2" font-size="8.8" font-weight="700" text-anchor="middle" x="363" y="98">RhinoCommon</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="363" y="116">géométrie, documents</text>
+<circle cx="312" cy="76" fill="#7B1FA2" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="312" y="79.2">3</text>
+<line stroke="#6B7378" stroke-width="1" x1="422" x2="434" y1="104" y2="104"></line><polygon fill="#6B7378" points="434,104 427.6,106.7 427.6,101.3"></polygon>
+<rect fill="#fff" height="56" rx="6" stroke="#2E7D32" stroke-width="1.4" width="118" x="434" y="76"></rect>
+<text fill="#2E7D32" font-size="8.8" font-weight="700" text-anchor="middle" x="493" y="98">Grasshopper</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="493" y="116">si on le charge aussi</text>
+<circle cx="442" cy="76" fill="#E65100" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="442" y="79.2">4</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="300" y="152">Un seul processus, une seule mémoire : les objets passent d'un côté à l'autre sans fichier ni réseau.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="184">Rhino Compute (cours 173) répond par le réseau ; Rhino.Inside vit dans le même programme.</text>
+</svg>
+</div>
+<div class="deuxcol">
+<div>
+<h3>L'idée en une phrase</h3>
+<p>Rhino.Inside démarre le moteur de Rhino (RhinoCore) dans un autre programme .NET : un résolveur trouve les DLL dans le dossier d'installation, le moteur démarre sans fenêtre, et le code de l'hôte utilise RhinoCommon comme une bibliothèque. Le code doit alors vivre sans interface ni document actif.</p>
+<h3 style="margin-top:4mm">La situation</h3>
+<p class="situation">Ton équipe modélise dans Revit, et tu as une définition Grasshopper qui génère une façade. Exporter, importer, recommencer à chaque modification coûte une heure par itération. Rhino.Inside.Revit charge Rhino et Grasshopper dans Revit : la façade se calcule et arrive dans la maquette sans fichier intermédiaire.</p>
+</div>
+<div>
+<h3>À la fin, tu sais</h3>
+<ol class="objectifs">
+<li>situer Rhino.Inside face à Rhino Compute ;</li>
+<li>démarrer le moteur dans un programme hôte ;</li>
+<li>respecter l'ordre et le fil d'exécution ;</li>
+<li>écrire du code qui tient sans document actif.</li>
+</ol>
+</div>
+</div>
+<div class="encadre" style="margin-top:4mm">
+<span class="titre">À retenir</span>
+    Rhino.Inside, c'est Rhino comme bibliothèque : résoudre les DLL depuis le Rhino installé, démarrer un seul RhinoCore sans fenêtre sur un fil STA, travailler, refermer. Le code partagé ne suppose ni vue ni document actif ; une licence Rhino reste nécessaire sur le poste.
+  </div>
+<div class="folio">1</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+<!-- ============ PAGE 2 · LE PRINCIPE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div>
+<p class="rubrique">Schéma 1 · Le principe</p>
+<h2>Trouver le Rhino installé</h2>
+<p style="max-width:165mm">Ton application ne transporte pas Rhino : elle référence RhinoCommon pour compiler, mais à l'exécution elle doit charger celle du Rhino installé, qui va avec son moteur. Le paquet NuGet Rhino.Inside fournit un résolveur qui indique au chargeur .NET où la trouver.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Le résolveur : trouver les DLL de Rhino dans son dossier d'installation</text>
+<rect fill="#fff" height="120" rx="6" stroke="#1565C0" stroke-width="1.3" width="220" x="30" y="44"></rect>
+<text fill="#1565C0" font-size="8.6" font-weight="700" text-anchor="middle" x="140" y="64">Dossier de ton application</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="48" y="88">MonOutil.exe</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="48" y="108">Rhino.Inside.dll</text>
+<text class="mono" fill="#C62828" font-size="8" style="font-size:8px" text-anchor="start" x="48" y="128">(pas de RhinoCommon.dll)</text>
+<rect fill="#fff" height="120" rx="6" stroke="#E65100" stroke-width="1.3" width="220" x="350" y="44"></rect>
+<text class="mono" fill="#E65100" font-size="8.6" font-weight="700" style="font-size:8.6px" text-anchor="middle" x="460" y="64">Rhino 8\System</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="368" y="88">RhinoCommon.dll</text>
+<text class="mono" fill="#2B2F33" font-size="8" style="font-size:8px" text-anchor="start" x="368" y="108">Eto.dll, …</text>
+<text fill="#2B2F33" font-size="8" text-anchor="start" x="368" y="128">la licence du poste</text>
+<line stroke="#1F5F7A" stroke-width="1.4" x1="250" x2="350" y1="104" y2="104"></line><polygon fill="#1F5F7A" points="350,104 343.6,106.7 343.6,101.3"></polygon>
+<text fill="#1F5F7A" font-size="8" font-weight="700" text-anchor="middle" x="300" y="96">le résolveur</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="186">Une seule copie de RhinoCommon : celle du Rhino installé, qui va avec son moteur.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · référencer sans copier (fichier .csproj)</span>&lt;PackageReference Include="Rhino.Inside" Version="…" /&gt;
+&lt;PackageReference Include="RhinoCommon" Version="…"
+                  ExcludeAssets="runtime" /&gt;
+&lt;!-- RhinoCommon sert à compiler ; à l'exécution,
+     le résolveur prend celle de Rhino 8\System --&gt;</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Une seule copie</h3>
+<p>Une RhinoCommon.dll copiée à côté de l'exécutable se chargerait à la place de celle du moteur, avec un décalage de version qui casse au premier appel.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Même plateforme</h3>
+<p>L'hôte doit tourner sur le même .NET et en 64 bits, comme le Rhino 8 installé ; sinon le moteur ne peut pas se charger dans son processus.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Laisser la compilation copier RhinoCommon.dll dans le dossier de sortie « pour que ça marche ». Le programme démarre, puis échoue de façon obscure : ce n'est pas la bibliothèque du moteur.
+  </div>
+<div class="folio">2</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+<!-- ============ PAGE 3 · DÉMARRER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div>
+<p class="rubrique">Schéma 2 · Démarrer</p>
+<h2>Résoudre, démarrer, travailler, refermer</h2>
+<p style="max-width:165mm">Le résolveur s'installe tout au début, avant qu'un seul type Rhino ne soit touché. Puis on crée un RhinoCore, sans fenêtre, sur un fil STA ; on travaille ; on le libère à la fin. Un processus n'en accueille qu'un.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">L'ordre de démarrage : résoudre, démarrer, travailler, refermer</text>
+<rect fill="#fff" height="60" rx="6" stroke="#7B1FA2" stroke-width="1.4" width="124" x="22" y="64"></rect>
+<text fill="#7B1FA2" font-size="9" font-weight="700" text-anchor="middle" x="84" y="88">Résoudre</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="84" y="106">avant tout type Rhino</text>
+<circle cx="30" cy="64" fill="#2E7D32" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="30" y="67.2">1</text>
+<line stroke="#6B7378" stroke-width="1" x1="146" x2="166" y1="94" y2="94"></line><polygon fill="#6B7378" points="166,94 159.6,96.7 159.6,91.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#E65100" stroke-width="1.4" width="124" x="166" y="64"></rect>
+<text fill="#E65100" font-size="9" font-weight="700" text-anchor="middle" x="228" y="88">Démarrer</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="228" y="106">RhinoCore, sans fenêtre</text>
+<circle cx="174" cy="64" fill="#1565C0" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="174" y="67.2">2</text>
+<line stroke="#6B7378" stroke-width="1" x1="290" x2="310" y1="94" y2="94"></line><polygon fill="#6B7378" points="310,94 303.6,96.7 303.6,91.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#1565C0" stroke-width="1.4" width="124" x="310" y="64"></rect>
+<text fill="#1565C0" font-size="9" font-weight="700" text-anchor="middle" x="372" y="88">Travailler</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="372" y="106">géométrie, documents</text>
+<circle cx="318" cy="64" fill="#7B1FA2" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="318" y="67.2">3</text>
+<line stroke="#6B7378" stroke-width="1" x1="434" x2="454" y1="94" y2="94"></line><polygon fill="#6B7378" points="454,94 447.6,96.7 447.6,91.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#C62828" stroke-width="1.4" width="124" x="454" y="64"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="516" y="88">Refermer</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="516" y="106">Dispose, en fin de vie</text>
+<circle cx="462" cy="64" fill="#E65100" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="462" y="67.2">4</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="150">Le tout sur un même fil d'exécution, marqué STA : c'est celui que le moteur attend.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="172">Un seul RhinoCore par processus : on le démarre une fois et on le garde.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · application console</span>[STAThread] static void Main(string[] a)
+{
+    RhinoInside.Resolver.Initialize();  // en premier
+    Calculer(a);                        // méthode à part
+}
+static void Calculer(string[] a)
+{
+    using (new RhinoCore(a, WindowStyle.NoWindow))
+    {
+        var b = new Sphere(Point3d.Origin, 10).ToBrep();
+        Console.WriteLine(b.GetVolume());
+    }
+}</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Méthode à part</h3>
+<p>Le compilateur à la volée lit les types d'une méthode avant de l'exécuter. Si Main citait RhinoCore, il chercherait RhinoCommon avant que le résolveur ne soit installé.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Garder le moteur</h3>
+<p>Démarrer RhinoCore prend plusieurs secondes et charge la licence. Un outil qui calcule souvent le démarre une fois et le garde.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Créer un RhinoCore par calcul, ou depuis un fil de travail quelconque. Le second refuse de démarrer ou se bloque : un moteur par processus, sur son fil STA.
+  </div>
+<div class="folio">3</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+<!-- ============ PAGE 4 · SANS ÉCRAN ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div>
+<p class="rubrique">Schéma 3 · Sans écran</p>
+<h2>Du code qui tient sans document</h2>
+<p style="max-width:165mm">Dans Rhino, un document est ouvert et des vues existent. Sous Rhino.Inside ou Rhino Compute, il peut n'y avoir ni l'un ni l'autre. Le code partagé ne doit donc pas supposer un document actif ; s'il lui en faut un, il en crée un sans vue.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Le même code, deux contextes : il ne doit pas supposer un document actif</text>
+<rect fill="#fff" height="82" rx="6" stroke="#2E7D32" stroke-width="1.4" width="260" x="30" y="44"></rect>
+<text fill="#2E7D32" font-size="9" font-weight="700" text-anchor="middle" x="160" y="66">Dans Rhino</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="160" y="88">un document ouvert</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="160" y="106">des vues, une interface</text>
+<rect fill="#fff" height="82" rx="6" stroke="#C62828" stroke-width="1.4" width="260" x="310" y="44"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="440" y="66">Hors de Rhino</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="440" y="88">parfois aucun document actif</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="440" y="106">aucune vue, aucune boîte de dialogue</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="152">Document actif absent : repli sur une valeur explicite (tolérance, unités) au lieu d'une erreur.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="174">Besoin d'un document à soi : un document sans vue, créé en arrière-plan.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · un document à soi, en arrière-plan</span>var doc = RhinoDoc.CreateHeadless(null);
+try
+{
+    doc.Objects.AddBrep(b);
+    doc.Write3dmFile(chemin, new FileWriteOptions());
+}
+finally { doc.Dispose(); }</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Repli explicite</h3>
+<p>Une tolérance, des unités lues dans le document actif : s'il manque, on retombe sur une valeur connue et commentée, plutôt que d'échouer.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Pas d'interface</h3>
+<p>Pas de boîte de dialogue, pas de vue à rafraîchir : l'hôte peut n'avoir aucun écran, et un appel qui attend un clic ne revient jamais.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Écrire RhinoDoc.ActiveDoc.ModelAbsoluteTolerance sans vérifier. Dans Rhino, ça marche toujours ; hors de Rhino, le document actif peut être nul et le calcul plante.
+  </div>
+<div class="folio">4</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+<!-- ============ PAGE 5 · MISE EN PRATIQUE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div>
+<p class="rubrique">Mise en pratique</p>
+<h2>Une sphère calculée hors de Rhino</h2>
+<p style="max-width:165mm; font-size:9pt">Tu écris une application console Windows qui démarre le moteur de Rhino 8 sans fenêtre, calcule une géométrie, puis l'enregistre dans un fichier .3dm sans toucher à aucun document ouvert.</p>
+<div class="deuxcol" style="grid-template-columns: 1.25fr 1fr; margin-top:3mm">
+<div>
+<h3>Exercice guidé</h3>
+<ol class="etapes">
+<li>Crée une application console C# qui vise le même .NET que ton Rhino 8, en 64 bits.</li>
+<li>Ajoute les paquets NuGet <span class="cmd">Rhino.Inside</span> et <span class="cmd">RhinoCommon</span>, ce dernier avec <span class="cmd">ExcludeAssets="runtime"</span>.</li>
+<li>Écris Main comme dans l'exemple : <span class="cmd">[STAThread]</span>, le résolveur en premier, puis l'appel à une méthode séparée.</li>
+<li>Dans la méthode, démarre RhinoCore sans fenêtre, construis la sphère et affiche son volume.</li>
+<li>Ajoute un document sans vue, place la sphère dedans et enregistre-le en .3dm dans le dossier Documents.</li>
+<li>Lance le programme, puis ouvre le .3dm dans Rhino.</li>
+</ol>
+</div>
+<div>
+<div class="encadre resultat">
+<span class="titre">Résultat attendu</span>
+        La console affiche un volume proche de <b>4188,79</b> (4/3·π·10³) après quelques secondes de démarrage, sans qu'aucune fenêtre Rhino n'apparaisse. Le dossier de sortie ne contient <b>pas</b> de RhinoCommon.dll, et le .3dm s'ouvre dans Rhino avec la sphère.
+      </div>
+<div class="encadre defi" style="margin-top:4mm">
+<span class="titre">Défi</span>
+        Déplace la création de la sphère directement dans Main, avant l'appel à la méthode séparée, et explique ce qui se passe.
+      </div>
+</div>
+</div>
+<p class="rubrique" style="margin-top:5mm">Dans tes projets</p>
+<p style="font-size:8.8pt; margin-bottom:2mm">Magpie compare des géométries dans Rhino et sous Rhino Compute, où aucun document n'est garanti : sa tolérance de repli prévoit le cas.</p>
+<div class="code-zone">
+<div class="code">
+<div class="l"><span class="cm">magpie/plugin/Core/ComparaisonGeometrie.cs</span></div>
+<div class="l k1"><span class="n">90</span>// … Sous Rhino Compute, il n'y a pas toujours de document<span class="rep r1">1</span></div>
+<div class="l k2"><span class="n">91</span>// actif : on retombe alors sur 0,001, …<span class="rep r2">2</span></div>
+<div class="l k3"><span class="n">92</span>public static double ToleranceDeRepli(…)<span class="rep r3">3</span></div>
+<div class="l k1"><span class="n">97</span>var doc = Rhino.RhinoDoc.ActiveDoc;<span class="rep r1">1</span></div>
+<div class="l k2"><span class="n">98</span>return doc != null ? … : 0.001;<span class="rep r2">2</span></div>
+</div>
+<ul class="notes">
+<li><span class="rep r1">1</span><b>Pas de document</b>Hors de l'interface.</li>
+<li><span class="rep r2">2</span><b>Le repli</b>Valeur connue, commentée.</li>
+<li><span class="rep r3">3</span><b>Une seule fonction</b>Même code partout.</li>
+</ul>
+</div>
+<p class="rubrique" style="margin-top:6mm">Vérifie ton travail</p>
+<ul style="list-style:none; padding:0; margin:0; font-size:8.8pt; line-height:1.45">
+<li style="margin-bottom:1.6mm">☐ Le dossier de sortie ne contient pas RhinoCommon.dll.</li>
+<li style="margin-bottom:1.6mm">☐ Aucune fenêtre Rhino ne s'ouvre pendant l'exécution.</li>
+<li style="margin-bottom:1.6mm">☐ Main ne cite aucun type Rhino.</li>
+<li style="margin-bottom:1.6mm">☐ Le .3dm s'ouvre et contient la sphère.</li>
+</ul>
+<div class="folio">5</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+
+
+<!-- ============ PAGE 6 · REPÈRES ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3D</b> · Programmer Rhino</span><b>Cours 175</b></div><p class="rubrique">Repères</p><h2>Aide-mémoire et glossaire</h2>
+
+
+
+
+<p class="rubrique" style="">En résumé</p>
+<div class="encadre" style="font-size:8.6pt">Rhino.Inside charge le moteur de Rhino dans un autre programme .NET. Un résolveur, installé en premier, prend RhinoCommon dans le Rhino installé ; un seul RhinoCore démarre sans fenêtre sur un fil STA, puis se libère à la fin. Le code qui doit aussi tourner hors de Rhino ne suppose ni vue ni document actif, et crée au besoin un document sans vue.</div>
+<p class="rubrique" style="margin-top:4mm">Le défi, une solution</p>
+<p style="font-size:8.4pt; line-height:1.45">Le programme échoue avant même d'exécuter le résolveur : pour compiler Main à la volée, .NET doit charger RhinoCommon, introuvable dans le dossier de sortie. Tout type Rhino doit rester hors de Main, dans une méthode appelée après l'installation du résolveur.</p>
+<p class="rubrique" style="margin-top:4mm">Aide-mémoire</p>
+<table class="aide">
+<thead><tr><th>Commande</th><th>Ce qu'elle fait</th><th>Quand</th></tr></thead>
+<tbody>
+<tr><td class="c">Rhino.Inside</td><td>paquet NuGet du résolveur</td><td>dans l'application hôte</td></tr>
+<tr><td class="c">ExcludeAssets="runtime"</td><td>ne pas copier RhinoCommon</td><td>sur la référence RhinoCommon</td></tr>
+<tr><td class="c">Resolver.Initialize()</td><td>trouver les DLL de Rhino</td><td>première ligne de Main</td></tr>
+<tr><td class="c">new RhinoCore(…)</td><td>démarrer le moteur</td><td>une fois, fil STA</td></tr>
+<tr><td class="c">RhinoDoc.CreateHeadless</td><td>document sans vue</td><td>fichier à préparer</td></tr>
+<tr><td class="c">ActiveDoc != null</td><td>vérifier le document</td><td>code partagé</td></tr>
+</tbody>
+</table>
+<p class="rubrique" style="margin-top:4mm">Glossaire</p>
+<dl class="glossaire">
+<dt>Rhino.Inside</dt><dd>Le moteur de Rhino chargé dans un autre programme.</dd>
+<dt>Processus hôte</dt><dd>Le programme qui accueille le moteur.</dd>
+<dt>Résolveur</dt><dd>Ce qui indique au chargeur .NET où trouver une DLL.</dd>
+<dt>STA</dt><dd>Le modèle de fil d'exécution qu'attend le moteur.</dd>
+<dt>Document sans vue</dt><dd>Un document Rhino créé en arrière-plan, sans interface.</dd>
+</dl>
+<p class="plusloin" style="margin-top:3mm"><b>Pour aller plus loin</b> · la fiche récap de la partie 3. Le site rhino3d.com/inside et les exemples du dépôt mcneel/rhino.inside.</p>
+<div style="position:absolute; left:16mm; right:16mm; bottom:20mm; border-top:.3mm solid var(--line); padding-top:3mm; display:flex; justify-content:space-between; font-size:8.6pt;">
+<span>Cours terminé le ____ / ____ / ________</span><span>Suite : fiche récap de la partie 3</span>
+</div>
+<div class="folio">6</div>
+<div class="pied">Cours 175 · Rhino.Inside</div>
+</section>
+</body>
+</html>
