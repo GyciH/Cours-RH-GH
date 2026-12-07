@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>176 · De la forme à la fabrication</title>
+<link href="trame.css" rel="stylesheet"/>
+</head>
+<body class="partie-3">
+<!-- ============ PAGE 1 · LE CONCEPT ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div>
+<p class="rubrique">Le concept</p>
+<h1>De la forme à la fabrication</h1>
+<p class="chapeau">Un modèle juste à l'écran n'est pas encore une pièce. Entre les deux, il faut décomposer la forme en éléments qu'une machine sait découper, les mettre à plat, puis préparer un fichier que la machine lit sans surprise.</p>
+<div class="meta">
+<span class="pastille"><b>50 min</b> de lecture et de pratique</span>
+<span class="pastille">Niveau · <b>intermédiaire</b></span>
+<span class="pastille">Prérequis · <b>161</b>, <b>170</b></span>
+<span class="pastille">Exemples · <b>UnrollSrf, Contour, découpe laser</b></span>
+</div>
+<div class="panneau" style="padding:5mm 6mm 3mm; margin-bottom:5mm;">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Du modèle 3D à la machine : chaque étape retire une liberté</text>
+<rect fill="#fff" height="60" rx="6" stroke="#1565C0" stroke-width="1.4" width="104" x="16" y="66"></rect>
+<text fill="#1565C0" font-size="9" font-weight="700" text-anchor="middle" x="68" y="90">Forme</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="68" y="108">surfaces, solides</text>
+<circle cx="24" cy="66" fill="#2E7D32" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="24" y="69.2">1</text>
+<line stroke="#6B7378" stroke-width="1" x1="120" x2="132" y1="96" y2="96"></line><polygon fill="#6B7378" points="132,96 125.6,98.7 125.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#7B1FA2" stroke-width="1.4" width="104" x="132" y="66"></rect>
+<text fill="#7B1FA2" font-size="9" font-weight="700" text-anchor="middle" x="184" y="90">Décomposer</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="184" y="108">développer, trancher</text>
+<circle cx="140" cy="66" fill="#1565C0" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="140" y="69.2">2</text>
+<line stroke="#6B7378" stroke-width="1" x1="236" x2="248" y1="96" y2="96"></line><polygon fill="#6B7378" points="248,96 241.6,98.7 241.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#E65100" stroke-width="1.4" width="104" x="248" y="66"></rect>
+<text fill="#E65100" font-size="9" font-weight="700" text-anchor="middle" x="300" y="90">Mettre à plat</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="300" y="108">pièces sur la plaque</text>
+<circle cx="256" cy="66" fill="#7B1FA2" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="256" y="69.2">3</text>
+<line stroke="#6B7378" stroke-width="1" x1="352" x2="364" y1="96" y2="96"></line><polygon fill="#6B7378" points="364,96 357.6,98.7 357.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#C62828" stroke-width="1.4" width="104" x="364" y="66"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="416" y="90">Préparer</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="416" y="108">courbes propres, calques</text>
+<circle cx="372" cy="66" fill="#E65100" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="372" y="69.2">4</text>
+<line stroke="#6B7378" stroke-width="1" x1="468" x2="480" y1="96" y2="96"></line><polygon fill="#6B7378" points="480,96 473.6,98.7 473.6,93.3"></polygon>
+<rect fill="#fff" height="60" rx="6" stroke="#2E7D32" stroke-width="1.4" width="104" x="480" y="66"></rect>
+<text fill="#2E7D32" font-size="9" font-weight="700" text-anchor="middle" x="532" y="90">Découper</text>
+<text fill="#2B2F33" font-size="7.4" text-anchor="middle" x="532" y="108">laser, fraiseuse, traceur</text>
+<circle cx="488" cy="66" fill="#C62828" r="7"></circle><text fill="#fff" font-size="8" font-weight="700" text-anchor="middle" x="488" y="69.2">5</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="156">La machine ne lit ni surfaces ni solides : des courbes planes, fermées, dans les bonnes unités.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="178">La matière décide : épaisseur, sens, largeur du trait de coupe.</text>
+</svg>
+</div>
+<div class="deuxcol">
+<div>
+<h3>L'idée en une phrase</h3>
+<p>Fabriquer, c'est traduire une forme en courbes planes, fermées et propres : développer ce qui se déroule, trancher ce qui ne se déroule pas, compenser la largeur du trait de coupe, puis ranger, numéroter et exporter dans les bonnes unités.</p>
+<h3 style="margin-top:4mm">La situation</h3>
+<p class="situation">Tu as modélisé un banc en forme libre et un atelier peut le découper au laser dans du contreplaqué. Le fichier envoyé tel quel revient : des surfaces au lieu de courbes, des doublons, des pièces qui ne s'emboîtent pas. Préparé pour la fabrication, il part en une passe et s'assemble du premier coup.</p>
+</div>
+<div>
+<h3>À la fin, tu sais</h3>
+<ol class="objectifs">
+<li>décomposer une forme : développer ou trancher ;</li>
+<li>compenser épaisseur et trait de coupe ;</li>
+<li>mettre les pièces à plat, numérotées ;</li>
+<li>préparer un fichier de découpe propre.</li>
+</ol>
+</div>
+</div>
+<div class="encadre" style="margin-top:4mm">
+<span class="titre">À retenir</span>
+    La machine lit des courbes planes, fermées, jointes, sans doublon, dans les bonnes unités. Une surface développable se déroule ; une forme libre se découpe en bandes ou en tranches de l'épaisseur du matériau. Le chemin de l'outil passe d'un demi-trait dehors pour un contour, dedans pour un trou.
+  </div>
+<div class="folio">1</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+<!-- ============ PAGE 2 · DÉVELOPPER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div>
+<p class="rubrique">Schéma 1 · Développer</p>
+<h2>Mettre une surface à plat</h2>
+<p style="max-width:165mm">Une surface développable, comme un cylindre, un cône ou une surface réglée, se déroule sans déformation : UnrollSrf la met à plat en gardant les longueurs. Une surface à double courbure ne le peut pas : Smash l'aplatit en l'étirant, ou on la redécoupe en bandes presque développables.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Développer : seules certaines surfaces se mettent à plat sans se déformer</text>
+<rect fill="#fff" height="96" rx="6" stroke="#2E7D32" stroke-width="1.4" width="260" x="30" y="40"></rect>
+<text fill="#2E7D32" font-size="9" font-weight="700" text-anchor="middle" x="160" y="60">Développable</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="160" y="82">cylindre, cône, surface réglée</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="160" y="100">se déroule : longueurs gardées</text>
+<rect fill="#fff" height="96" rx="6" stroke="#C62828" stroke-width="1.4" width="260" x="310" y="40"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="440" y="60">Non développable</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="440" y="82">sphère, selle, forme libre</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="440" y="100">s'aplatit en s'étirant</text>
+<text class="mono" fill="#2E7D32" font-size="8.4" font-weight="700" style="font-size:8.4px" text-anchor="middle" x="160" y="124">UnrollSrf</text>
+<text fill="#C62828" font-size="8.4" font-weight="700" text-anchor="middle" x="440" y="124">Smash, ou découper en bandes</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="162">Une forme libre se fabrique en la découpant en bandes presque développables,</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="178">ou en la remplaçant par des tranches.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · commandes Rhino</span>_UnrollSrf        sélectionner la surface développable
+                  → pièce à plat, longueurs conservées
+_Smash            pour une double courbure : aplatit,
+                  mais étire (à réserver aux petites zones)
+_DupBorder        récupérer le contour de la pièce à plat</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Les marques</h3>
+<p>UnrollSrf peut emporter des courbes tracées sur la surface : perçages, lignes de pliage et repères arrivent à leur place sur la pièce à plat.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Les languettes</h3>
+<p>Pour coller ou riveter deux bords, on ajoute des languettes le long d'un des deux, jamais des deux : sinon elles se chevauchent au montage.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Développer une forme libre avec Smash et découper le résultat tel quel. La pièce a les bonnes surfaces mais de mauvaises longueurs : les bords ne se rejoignent plus au montage.
+  </div>
+<div class="folio">2</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+<!-- ============ PAGE 3 · TRANCHER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div>
+<p class="rubrique">Schéma 2 · Trancher</p>
+<h2>Des tranches de l'épaisseur du matériau</h2>
+<p style="max-width:165mm">Quand la forme ne se déroule pas, on la remplace par des profils plans. La commande Contour coupe un objet par des plans régulièrement espacés ; avec un espacement égal à l'épaisseur de la plaque, les tranches empilées reconstituent le volume.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Trancher : remplacer un volume par des profils de l'épaisseur du matériau</text>
+<path d="M60 150 C 90 60, 210 50, 250 150 Z" fill="none" stroke="#999" stroke-dasharray="3 3" stroke-width="1"></path>
+<line stroke="#E65100" stroke-width="2.2" x1="78" x2="78" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="104" x2="104" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="130" x2="130" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="156" x2="156" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="182" x2="182" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="208" x2="208" y1="56" y2="150"></line>
+<line stroke="#E65100" stroke-width="2.2" x1="234" x2="234" y1="56" y2="150"></line>
+<text fill="#E65100" font-size="7.8" font-weight="700" text-anchor="middle" x="156" y="172">pas des tranches = épaisseur de la plaque</text>
+<text fill="#1565C0" font-size="8.6" font-weight="700" text-anchor="start" x="320" y="62">Empilées</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="320" y="78">les tranches collées reconstituent le volume</text>
+<text fill="#7B1FA2" font-size="8.6" font-weight="700" text-anchor="start" x="320" y="104">Croisées</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="320" y="120">deux familles à mi-bois : une structure gaufrée</text>
+<text fill="#C62828" font-size="8.6" font-weight="700" text-anchor="start" x="320" y="146">Numérotées</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="320" y="162">chaque pièce porte son rang, gravé</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · trancher un volume</span>_Contour         plan de base, direction, espacement
+                 espacement = épaisseur de la plaque
+_Join            relier les morceaux de chaque tranche
+_CurveBoolean    une région fermée par tranche
+_Orient          coucher chaque tranche sur le plan XY</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Empiler ou croiser</h3>
+<p>Des tranches empilées donnent un bloc plein et lourd. Deux familles croisées, entaillées à mi-hauteur, donnent une structure gaufrée, légère et rigide.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>L'entaille</h3>
+<p>La largeur d'une entaille vaut l'épaisseur réelle de la plaque, mesurée : une plaque vendue pour une épaisseur nominale peut être plus fine ou plus épaisse.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Prendre l'épaisseur nominale de la plaque pour l'espacement et les entailles. Sur trente tranches, le petit écart s'accumule et la forme s'allonge, ou les entailles serrent trop.
+  </div>
+<div class="folio">3</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+<!-- ============ PAGE 4 · PRÉPARER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div>
+<p class="rubrique">Schéma 3 · Préparer</p>
+<h2>Un fichier que la machine lit sans surprise</h2>
+<p style="max-width:165mm">Le fichier de découpe ne contient que des courbes planes, fermées, jointes et sans doublon, rangées par calques d'opération, dans les unités convenues avec l'atelier. Le chemin de l'outil tient compte de la largeur du trait de coupe.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Le trait de coupe a une largeur : décaler de sa moitié, du bon côté</text>
+<rect fill="none" height="96" stroke="#2B2F33" stroke-width="1" width="150" x="60" y="54"></rect>
+<rect fill="none" height="108" stroke="#C62828" stroke-dasharray="4 3" stroke-width="1.4" width="162" x="54" y="48"></rect>
+<circle cx="135" cy="102" fill="none" r="22" stroke="#2B2F33" stroke-width="1"></circle>
+<circle cx="135" cy="102" fill="none" r="16" stroke="#C62828" stroke-dasharray="4 3" stroke-width="1.4"></circle>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="135" y="176">trait : la cote voulue · tirets : le chemin de l'outil</text>
+<text fill="#C62828" font-size="8.6" font-weight="700" text-anchor="start" x="290" y="62">Contour extérieur</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="290" y="78">l'outil passe dehors : la pièce garde sa taille</text>
+<text fill="#C62828" font-size="8.6" font-weight="700" text-anchor="start" x="290" y="104">Trou</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="290" y="120">l'outil passe dedans : le trou garde sa taille</text>
+<text fill="#7B1FA2" font-size="8.6" font-weight="700" text-anchor="start" x="290" y="146">Assemblage serré</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="start" x="290" y="162">on mesure le trait sur une chute avant de régler</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · contrôles avant export</span>_SelOpenCrv      courbes ouvertes : à fermer
+_SelDup          doublons : à supprimer
+_Join            segments : en un seul chemin
+_Offset          décaler d'un demi-trait
+_Export          DXF, unités en millimètres</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Le trait de coupe</h3>
+<p>Le laser ou la fraise enlève une bande de matière : le chemin passe d'une demi-largeur dehors pour un contour, dedans pour un trou. On la mesure sur une chute.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Ranger</h3>
+<p>Un calque par opération (couper, graver, marquer) : l'atelier règle la puissance et la vitesse par calque, et coupe l'intérieur avant l'extérieur.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Laisser des courbes en double, invisibles à l'écran. L'outil repasse au même endroit : le bord brûle, ou la pièce, déjà libérée, bouge pendant le second passage.
+  </div>
+<div class="folio">4</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+<!-- ============ PAGE 5 · MISE EN PRATIQUE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div>
+<p class="rubrique">Mise en pratique</p>
+<h2>Un profil tranché, prêt à découper</h2>
+<p style="max-width:165mm; font-size:9pt">Tu tranches une forme simple en profils de contreplaqué, tu les couches à plat et numérotés sur une plaque, puis tu prépares le fichier de découpe.</p>
+<div class="deuxcol" style="grid-template-columns: 1.25fr 1fr; margin-top:3mm">
+<div>
+<h3>Exercice guidé</h3>
+<ol class="etapes">
+<li>Modélise un volume simple et doux, par exemple une surface extrudée et bombée, de 300 mm de long environ.</li>
+<li>Mesure ou choisis l'épaisseur réelle de ta plaque, puis lance <span class="cmd">Contour</span> avec cet espacement.</li>
+<li>Joins chaque tranche, vérifie qu'elle est fermée, et couche-les sur le plan XY avec <span class="cmd">Orient</span>, côte à côte sur un rectangle de la taille de la plaque.</li>
+<li>Grave un numéro sur chaque tranche, sur un calque « Graver » séparé du calque « Couper ».</li>
+<li>Lance <span class="cmd">SelOpenCrv</span> puis <span class="cmd">SelDup</span> sur le calque « Couper », et corrige ce qu'ils trouvent.</li>
+<li>Exporte seulement les deux calques en DXF, en millimètres, et rouvre le fichier dans un document neuf.</li>
+</ol>
+</div>
+<div>
+<div class="encadre resultat">
+<span class="titre">Résultat attendu</span>
+        Le DXF rouvert contient des courbes <b>planes, fermées</b> et uniques sur « Couper », un numéro par pièce sur « Graver », toutes dans le rectangle de la plaque. Les pièces mesurées dans ce document ont les <b>mêmes cotes</b> que dans le modèle.
+      </div>
+<div class="encadre defi" style="margin-top:4mm">
+<span class="titre">Défi</span>
+        Les tranches découpées s'empilent, mais la forme obtenue est nettement plus longue que le modèle. Explique d'où vient l'écart et comment le corriger.
+      </div>
+</div>
+</div>
+<p class="rubrique" style="margin-top:5mm">Dans tes projets</p>
+<p style="font-size:8.8pt; margin-bottom:2mm">Le composant Contour de Cuttlefish trace des courbes de niveau par petits segments, puis les joint à la tolérance du document : un chemin continu, celui qu'une machine suit sans s'arrêter.</p>
+<div class="code-zone">
+<div class="code">
+<div class="l"><span class="cm">cuttlefish/Contour.cs</span></div>
+<div class="l k1"><span class="n">87</span>double tolerance = DocumentTolerance();<span class="rep r1">1</span></div>
+<div class="l k2"><span class="n">130</span>for (int k = 0; k + 1 &lt; cross.Count; k += 2)<span class="rep r2">2</span></div>
+<div class="l k2"><span class="n">131</span>  segments.Add(new LineCurve(…));<span class="rep r2">2</span></div>
+<div class="l k3"><span class="n">134</span>if (segments.Count &gt; 0)<span class="rep r3">3</span></div>
+<div class="l k3"><span class="n">135</span>  result.AddRange(Curve.JoinCurves(…));<span class="rep r3">3</span></div>
+</div>
+<ul class="notes">
+<li><span class="rep r1">1</span><b>La tolérance</b>Celle du document.</li>
+<li><span class="rep r2">2</span><b>Des segments</b>Un par case de la grille.</li>
+<li><span class="rep r3">3</span><b>Joindre</b>Un trait continu.</li>
+</ul>
+</div>
+<p class="rubrique" style="margin-top:6mm">Vérifie ton travail</p>
+<ul style="list-style:none; padding:0; margin:0; font-size:8.8pt; line-height:1.45">
+<li style="margin-bottom:1.6mm">☐ Aucune courbe ouverte ni doublon sur « Couper ».</li>
+<li style="margin-bottom:1.6mm">☐ Chaque pièce porte un numéro unique.</li>
+<li style="margin-bottom:1.6mm">☐ Les pièces tiennent dans la plaque, sans se toucher.</li>
+<li style="margin-bottom:1.6mm">☐ Les cotes sont identiques après réimport.</li>
+</ul>
+<div class="folio">5</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+
+
+<!-- ============ PAGE 6 · REPÈRES ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 3C</b> · Modéliser dans Rhino</span><b>Cours 176</b></div><p class="rubrique">Repères</p><h2>Aide-mémoire et glossaire</h2>
+
+
+
+
+<p class="rubrique" style="">En résumé</p>
+<div class="encadre" style="font-size:8.6pt">Fabriquer une forme, c'est la traduire en courbes que la machine lit : planes, fermées, jointes, sans doublon, dans les bonnes unités. Ce qui est développable se déroule avec UnrollSrf ; une double courbure se découpe en bandes ou se remplace par des tranches espacées de l'épaisseur réelle du matériau. Le chemin de l'outil compense le trait de coupe ; les pièces sont numérotées et rangées par calque d'opération.</div>
+<p class="rubrique" style="margin-top:4mm">Le défi, une solution</p>
+<p style="font-size:8.4pt; line-height:1.45">L'espacement des tranches ne correspond pas à l'épaisseur réelle de la plaque : chaque tranche ajoute un petit écart qui s'accumule. On mesure la plaque, on relance Contour avec cette épaisseur (ou on recalcule le nombre de tranches pour la longueur voulue), et on redécoupe.</p>
+<p class="rubrique" style="margin-top:4mm">Aide-mémoire</p>
+<table class="aide">
+<thead><tr><th>Commande</th><th>Ce qu'elle fait</th><th>Quand</th></tr></thead>
+<tbody>
+<tr><td class="c">UnrollSrf</td><td>dérouler une surface développable</td><td>cylindre, cône, réglée</td></tr>
+<tr><td class="c">Smash</td><td>aplatir en étirant</td><td>petites zones seulement</td></tr>
+<tr><td class="c">Contour</td><td>trancher par des plans</td><td>espacement = épaisseur</td></tr>
+<tr><td class="c">Orient</td><td>coucher une pièce à plat</td><td>mise en plaque</td></tr>
+<tr><td class="c">SelOpenCrv, SelDup</td><td>trouver ouvertes et doublons</td><td>avant export</td></tr>
+<tr><td class="c">Offset</td><td>compenser le trait de coupe</td><td>demi-trait, bon côté</td></tr>
+</tbody>
+</table>
+<p class="rubrique" style="margin-top:4mm">Glossaire</p>
+<dl class="glossaire">
+<dt>Développable</dt><dd>Qui se met à plat sans s'étirer.</dd>
+<dt>Trait de coupe</dt><dd>La largeur de matière enlevée par l'outil.</dd>
+<dt>Tranche</dt><dd>Un profil plan de l'épaisseur du matériau.</dd>
+<dt>Mise en plaque</dt><dd>La disposition des pièces sur la feuille à découper.</dd>
+<dt>Structure gaufrée</dt><dd>Deux familles de profils croisés, entaillés à mi-hauteur.</dd>
+</dl>
+<p class="plusloin" style="margin-top:3mm"><b>Pour aller plus loin</b> · la fiche récap de la partie 3. Le cours 170 sur les booléens, pour fermer proprement les régions avant découpe.</p>
+<div style="position:absolute; left:16mm; right:16mm; bottom:20mm; border-top:.3mm solid var(--line); padding-top:3mm; display:flex; justify-content:space-between; font-size:8.6pt;">
+<span>Cours terminé le ____ / ____ / ________</span><span>Suite : cours 164</span>
+</div>
+<div class="folio">6</div>
+<div class="pied">Cours 176 · De la forme à la fabrication</div>
+</section>
+</body>
+</html>
