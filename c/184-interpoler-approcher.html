@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>184 · Interpoler ou approcher une courbe</title>
+<link href="trame.css" rel="stylesheet"/>
+</head>
+<body class="partie-4">
+<!-- ============ PAGE 1 · LE CONCEPT ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div>
+<p class="rubrique">Le concept</p>
+<h1>Interpoler ou approcher une courbe</h1>
+<p class="chapeau">Passer exactement par chaque point, ou rester près d'eux en restant lisse ? Avec quel paramétrage, quelles tangentes, combien de points de contrôle ? Ces choix décident de tout ce qui sera construit dessus.</p>
+<div class="meta">
+<span class="pastille"><b>50 min</b> de lecture et de pratique</span>
+<span class="pastille">Niveau · <b>intermédiaire</b></span>
+<span class="pastille">Prérequis · <b>52</b>, <b>157</b></span>
+<span class="pastille">Exemples · <b>InterpCrv, Rebuild, CreateInterpolatedCurve</b></span>
+</div>
+<div class="panneau" style="padding:5mm 6mm 3mm; margin-bottom:5mm;">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Passer par les points, ou passer près d'eux : deux façons de tirer une courbe</text>
+<rect fill="#fff" height="120" rx="6" stroke="#1565C0" stroke-width="1.3" width="270" x="24" y="36"></rect>
+<text fill="#1565C0" font-size="9" font-weight="700" text-anchor="middle" x="159" y="54">Interpoler</text>
+<circle cx="50" cy="130" fill="#2B2F33" r="3"></circle>
+<circle cx="95" cy="70" fill="#2B2F33" r="3"></circle>
+<circle cx="150" cy="110" fill="#2B2F33" r="3"></circle>
+<circle cx="200" cy="60" fill="#2B2F33" r="3"></circle>
+<circle cx="250" cy="120" fill="#2B2F33" r="3"></circle>
+<rect fill="#fff" height="120" rx="6" stroke="#E65100" stroke-width="1.3" width="270" x="324" y="36"></rect>
+<text fill="#E65100" font-size="9" font-weight="700" text-anchor="middle" x="459" y="54">Approcher</text>
+<circle cx="350" cy="130" fill="#2B2F33" r="3"></circle>
+<circle cx="395" cy="70" fill="#2B2F33" r="3"></circle>
+<circle cx="450" cy="110" fill="#2B2F33" r="3"></circle>
+<circle cx="500" cy="60" fill="#2B2F33" r="3"></circle>
+<circle cx="550" cy="120" fill="#2B2F33" r="3"></circle>
+<path d="M50 130 C 70 70, 80 66, 95 70 S 130 120, 150 110 S 185 55, 200 60 S 240 110, 250 120" fill="none" stroke="#1565C0" stroke-width="1.6"></path>
+<path d="M350 128 C 385 72, 450 70, 500 84 S 540 108, 550 118" fill="none" stroke="#E65100" stroke-width="1.6"></path>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="159" y="172">passe exactement par chaque point</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="459" y="172">lisse, à une tolérance près</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="188">Points mesurés et bruités : approcher. Points de passage imposés : interpoler.</text>
+</svg>
+</div>
+<div class="deuxcol">
+<div>
+<h3>L'idée en une phrase</h3>
+<p>Tirer une courbe sur des points, c'est choisir d'interpoler (passer par chacun) ou d'approcher (rester près en restant lisse), régler le paramétrage des nœuds selon l'espacement, imposer les tangentes là où la courbe se raccorde, puis reconstruire avec le moins de points de contrôle compatible avec la tolérance.</p>
+<h3 style="margin-top:4mm">La situation</h3>
+<p class="situation">Tu relèves au scanner le profil d'une pièce : trois cents points, un peu bruités. Une interpolation passe par tous et ondule à chaque erreur de mesure ; la surface balayée dessus en garde les vagues. Une courbe approchée, puis reconstruite à douze points, garde la forme et donne une surface lisse.</p>
+</div>
+<div>
+<h3>À la fin, tu sais</h3>
+<ol class="objectifs">
+<li>choisir entre interpoler et approcher ;</li>
+<li>régler le paramétrage des nœuds ;</li>
+<li>imposer des tangentes pour raccorder ;</li>
+<li>reconstruire en mesurant l'écart.</li>
+</ol>
+</div>
+</div>
+<div class="encadre" style="margin-top:4mm">
+<span class="titre">À retenir</span>
+    Interpoler pour des points de passage imposés, approcher pour des mesures bruitées. Paramétrage à la corde si les points sont inégalement espacés. Tangentes imposées aux bouts pour raccorder sans pli ; construction périodique pour une courbe fermée. Reconstruire avec le moins de points qui garde l'écart sous la tolérance.
+  </div>
+<div class="folio">1</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+<!-- ============ PAGE 2 · LE PARAMÉTRAGE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div>
+<p class="rubrique">Schéma 1 · Le paramétrage</p>
+<h2>Comment la courbe avance entre les points</h2>
+<p style="max-width:165mm">Une interpolation doit décider à quel paramètre elle passe par chaque point. Uniforme : chaque intervalle compte pareil. Corde : proportionnel à la distance entre voisins. Racine de la corde : un compromis. Sur des points inégalement espacés, ce choix change la forme.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Le paramétrage des nœuds : quelle « durée » donner à chaque intervalle</text>
+<rect fill="#fff" height="32" rx="4" stroke="#C62828" stroke-width="1.2" width="520" x="40" y="46"></rect>
+<text fill="#C62828" font-size="8.8" font-weight="700" text-anchor="start" x="56" y="66">Uniforme</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="start" x="200" y="66">chaque intervalle compte pareil, quelle que soit sa longueur</text>
+<rect fill="#fff" height="32" rx="4" stroke="#2E7D32" stroke-width="1.2" width="520" x="40" y="86"></rect>
+<text fill="#2E7D32" font-size="8.8" font-weight="700" text-anchor="start" x="56" y="106">Corde</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="start" x="200" y="106">proportionnel à la distance entre points voisins</text>
+<rect fill="#fff" height="32" rx="4" stroke="#7B1FA2" stroke-width="1.2" width="520" x="40" y="126"></rect>
+<text fill="#7B1FA2" font-size="8.8" font-weight="700" text-anchor="start" x="56" y="146">Racine de la corde</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="start" x="200" y="146">un compromis, plus doux sur les écarts inégaux</text>
+<text fill="#C62828" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="182">Points très inégalement espacés + uniforme = boucles et dépassements.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · RhinoCommon</span>var pts = new List&lt;Point3d&gt; { … };
+var c1 = Curve.CreateInterpolatedCurve(
+    pts, 3, CurveKnotStyle.Uniform);
+var c2 = Curve.CreateInterpolatedCurve(
+    pts, 3, CurveKnotStyle.Chord);
+// comparer c1 et c2 sur des points mal répartis</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Dans Rhino</h3>
+<p>La commande InterpCrv propose le même choix à l'option Noeuds. Dans Grasshopper, le composant Interpolate expose un paramètre de type de nœuds.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Degré</h3>
+<p>Degré 3 donne une courbe continue en courbure, ce qu'on veut en général. Un degré plus élevé n'est pas plus lisse : il rend la courbe plus sensible aux points.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Garder le paramétrage uniforme sur des points serrés à un endroit et espacés ailleurs. La courbe accélère et freine sans raison, et forme des boucles dans les grands intervalles.
+  </div>
+<div class="folio">2</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+<!-- ============ PAGE 3 · RACCORDER ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div>
+<p class="rubrique">Schéma 2 · Raccorder</p>
+<h2>Tangentes imposées, courbes fermées</h2>
+<p style="max-width:165mm">Quand plusieurs courbes se suivent, chacune interpolée seule choisit sa propre direction aux extrémités : un pli apparaît à la jonction. On impose alors la tangente de départ et d'arrivée. Une courbe fermée se construit périodique, sans début ni fin.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Imposer les tangentes aux extrémités : deux courbes qui se suivent gardent la même direction</text>
+<path d="M60 140 C 120 60, 200 60, 300 100" fill="none" stroke="#1565C0" stroke-width="1.8"></path>
+<path d="M300 100 C 380 130, 470 120, 540 60" fill="none" stroke="#E65100" stroke-width="1.8"></path>
+<circle cx="300" cy="100" fill="#2B2F33" r="4"></circle>
+<line stroke="#C62828" stroke-width="1.6" x1="260" x2="340" y1="86" y2="114"></line><polygon fill="#C62828" points="340,114 333.0,114.4 334.8,109.3"></polygon>
+<text fill="#C62828" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="76">même tangente</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="168">Sans tangente imposée, chaque morceau choisit la sienne : un pli apparaît à la jonction.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="184">Une courbe fermée se traite à part : périodique, sans début ni fin marqués.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · tangentes aux bouts</span>Vector3d t0 = depart.TangentAtEnd;   // direction voisine
+Vector3d t1 = arrivee.TangentAtStart;
+var c = Curve.CreateInterpolatedCurve(
+    pts, 3, CurveKnotStyle.Chord, t0, t1);
+var f = Curve.CreateInterpolatedCurve(
+    pts, 3, CurveKnotStyle.ChordPeriodic);</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Même direction</h3>
+<p>Même tangente des deux côtés d'une jonction : la continuité G1 est assurée. Pour aller jusqu'à la courbure (G2), on passe par un raccord dédié (cours 159).</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Fermée</h3>
+<p>Fermer une courbe ouverte en soudant ses bouts laisse un angle au point de fermeture. Une construction périodique n'a pas de point privilégié.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Interpoler chaque tronçon séparément puis les joindre. Les morceaux se touchent mais se croisent en angle : la jonction se voit au rendu et casse les surfaces construites dessus.
+  </div>
+<div class="folio">3</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+<!-- ============ PAGE 4 · RECONSTRUIRE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div>
+<p class="rubrique">Schéma 3 · Reconstruire</p>
+<h2>Moins de points, mesurés</h2>
+<p style="max-width:165mm">Une courbe issue d'un scan, d'un import ou d'une interpolation dense porte souvent des centaines de points de contrôle. La reconstruire avec moins de points la lisse et l'allège ; on mesure l'écart à l'originale avant de l'accepter.</p>
+<div class="panneau" style="padding:4mm 5mm 3mm; margin-top:3mm">
+<svg viewbox="0 0 600 196" width="100%">
+<rect fill="#EFE9E1" height="196" width="600" x="0" y="0"></rect>
+<text fill="#1F5F7A" font-size="10" font-weight="700" text-anchor="start" x="16" y="22">Reconstruire : moins de points de contrôle, mesurer l'écart avant d'accepter</text>
+<rect fill="#fff" height="80" rx="6" stroke="#C62828" stroke-width="1.4" width="260" x="30" y="44"></rect>
+<text fill="#C62828" font-size="9" font-weight="700" text-anchor="middle" x="160" y="66">Avant</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="160" y="88">200 points de contrôle</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="160" y="106">lourd, ondule, difficile à éditer</text>
+<rect fill="#fff" height="80" rx="6" stroke="#2E7D32" stroke-width="1.4" width="260" x="310" y="44"></rect>
+<text fill="#2E7D32" font-size="9" font-weight="700" text-anchor="middle" x="440" y="66">Après</text>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="440" y="88">12 points, degré 3</text>
+<text fill="#2B2F33" font-size="7.6" text-anchor="middle" x="440" y="106">lisse, écart maximal mesuré</text>
+<line stroke="#6B7378" stroke-width="1.2" x1="290" x2="310" y1="84" y2="84"></line><polygon fill="#6B7378" points="310,84 303.6,86.7 303.6,81.3"></polygon>
+<text fill="#2B2F33" font-size="7.8" text-anchor="middle" x="300" y="150">Le bon nombre de points : le plus petit qui garde l'écart sous la tolérance du projet.</text>
+<text fill="#7B1FA2" font-size="7.8" font-weight="700" text-anchor="middle" x="300" y="170">Une courbe simple se raccorde, se décale et se surface mieux qu'une courbe dense.</text>
+</svg>
+</div>
+<div class="boite apres" style="margin-top:4mm"><span class="etiq">Exemple autonome · commandes Rhino</span>_Rebuild         nombre de points, degré 3
+                 l'aperçu affiche l'écart maximal
+_FitCrv          approcher à une tolérance donnée
+_CurvatureGraph  vérifier la régularité
+_CrvDeviation    mesurer l'écart à l'originale</div>
+<div class="deuxcol" style="margin-top:4mm">
+<div style="font-size:8.6pt">
+<h3>Le moins possible</h3>
+<p>On cherche le plus petit nombre de points qui garde l'écart sous la tolérance du projet : au-dessus, la courbe redevient lourde ; en dessous, elle perd la forme.</p>
+</div>
+<div style="font-size:8.6pt">
+<h3>Le graphe de courbure</h3>
+<p>Il montre les ondulations invisibles à l'œil : une courbe propre a un graphe régulier, sans changement de signe inutile.</p>
+</div>
+</div>
+<div class="encadre piege" style="position:absolute; left:16mm; right:16mm; bottom:20mm;">
+<span class="titre">Piège courant</span>
+    Reconstruire « à l'œil » sans mesurer l'écart. La courbe paraît identique à l'écran, mais s'écarte de plusieurs millimètres à un endroit, et la pièce ne s'ajuste plus.
+  </div>
+<div class="folio">4</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+<!-- ============ PAGE 5 · MISE EN PRATIQUE ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div>
+<p class="rubrique">Mise en pratique</p>
+<h2>Du relevé à la courbe propre</h2>
+<p style="max-width:165mm; font-size:9pt">Tu pars d'une série de points bruités, tu compares interpolation et approximation, puis tu obtiens une courbe légère dont l'écart est mesuré.</p>
+<div class="deuxcol" style="grid-template-columns: 1.25fr 1fr; margin-top:3mm">
+<div>
+<h3>Exercice guidé</h3>
+<ol class="etapes">
+<li>Dans Grasshopper, crée vingt points le long d'une sinusoïde et ajoute à chacun un petit déplacement aléatoire, à graine fixe.</li>
+<li>Passe une interpolation par ces points, et observe-la avec <span class="cmd">CurvatureGraph</span> dans Rhino.</li>
+<li>Change le type de nœuds de l'interpolation, d'uniforme à corde, après avoir serré la moitié des points.</li>
+<li>Construis une courbe approchée sur les mêmes points, puis reconstruis-la à dix points de contrôle.</li>
+<li>Mesure l'écart maximal entre la courbe reconstruite et les points d'origine.</li>
+<li>Balaye une surface sur chacune des deux courbes et compare les reflets avec <span class="cmd">Zebra</span>.</li>
+</ol>
+</div>
+<div>
+<div class="encadre resultat">
+<span class="titre">Résultat attendu</span>
+        L'interpolation passe par tous les points mais son graphe de courbure <b>oscille</b> ; la courbe approchée et reconstruite a un graphe <b>régulier</b>, un écart maximal mesuré du même ordre que le bruit, et une surface aux reflets continus.
+      </div>
+<div class="encadre defi" style="margin-top:4mm">
+<span class="titre">Défi</span>
+        Tu dois raccorder la courbe reconstruite à un arc existant, sans pli. Explique ce que tu imposes et comment tu le vérifies.
+      </div>
+</div>
+</div>
+<p class="rubrique" style="margin-top:5mm">Dans tes projets</p>
+<p style="font-size:8.8pt; margin-bottom:2mm">Cuttlefish redessine des courbes sur une surface : il interpole les points reportés, en périodique pour une courbe fermée, avec tangentes imposées sinon.</p>
+<div class="code-zone">
+<div class="code">
+<div class="l"><span class="cm">cuttlefish/MapToSurface.cs</span></div>
+<div class="l k1"><span class="n">223</span>… CreateInterpolatedCurve(…, ChordPeriodic);<span class="rep r1">1</span></div>
+<div class="l k2"><span class="n">230</span>// Tangentes imposées aux extrémités : …<span class="rep r2">2</span></div>
+<div class="l k2"><span class="n">232</span>Vector3d t0 = Point(…) - Point(…);<span class="rep r2">2</span></div>
+<div class="l k3"><span class="n">234</span>… CreateInterpolatedCurve(pts, 3, …Chord, t0, t1) …<span class="rep r3">3</span></div>
+</div>
+<ul class="notes">
+<li><span class="rep r1">1</span><b>Fermée</b>Périodique, à la corde.</li>
+<li><span class="rep r2">2</span><b>Tangentes</b>Pour raccorder.</li>
+<li><span class="rep r3">3</span><b>Ouverte</b>Corde, degré 3.</li>
+</ul>
+</div>
+<p class="rubrique" style="margin-top:6mm">Vérifie ton travail</p>
+<ul style="list-style:none; padding:0; margin:0; font-size:8.8pt; line-height:1.45">
+<li style="margin-bottom:1.6mm">☐ La graine aléatoire est fixée.</li>
+<li style="margin-bottom:1.6mm">☐ Le type de nœuds a été comparé sur des points inégaux.</li>
+<li style="margin-bottom:1.6mm">☐ L'écart maximal est mesuré, pas estimé.</li>
+<li style="margin-bottom:1.6mm">☐ La surface sur la courbe reconstruite a des reflets continus.</li>
+</ul>
+<div class="folio">5</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+
+
+<!-- ============ PAGE 6 · REPÈRES ============ -->
+<section class="page">
+<div class="entete"><span>Bibliothèque de cours · <b>Chapitre 4A</b> · Les maths de la géométrie</span><b>Cours 184</b></div><p class="rubrique">Repères</p><h2>Aide-mémoire et glossaire</h2>
+
+
+
+
+<p class="rubrique" style="">En résumé</p>
+<div class="encadre" style="font-size:8.6pt">Sur des points, on interpole quand ils sont des passages imposés, on approche quand ce sont des mesures bruitées. Le paramétrage à la corde évite boucles et dépassements sur des points inégalement espacés. On impose les tangentes aux extrémités pour raccorder sans pli, et on construit les courbes fermées en périodique. Enfin, on reconstruit avec le moins de points de contrôle qui garde l'écart mesuré sous la tolérance.</div>
+<p class="rubrique" style="margin-top:4mm">Le défi, une solution</p>
+<p style="font-size:8.4pt; line-height:1.45">On impose à la courbe, côté jonction, un point de départ sur l'extrémité de l'arc et la tangente de l'arc à cet endroit (interpolation avec tangente de départ). On vérifie la continuité avec GCon : G1 au moins. Pour une continuité de courbure, on termine par un raccord dédié comme BlendCrv.</p>
+<p class="rubrique" style="margin-top:4mm">Aide-mémoire</p>
+<table class="aide">
+<thead><tr><th>Commande</th><th>Ce qu'elle fait</th><th>Quand</th></tr></thead>
+<tbody>
+<tr><td class="c">InterpCrv</td><td>passer par les points</td><td>points de passage imposés</td></tr>
+<tr><td class="c">FitCrv, Rebuild</td><td>approcher, alléger</td><td>mesures bruitées, courbes denses</td></tr>
+<tr><td class="c">Noeuds : corde</td><td>paramétrer selon les distances</td><td>points inégalement espacés</td></tr>
+<tr><td class="c">Tangentes aux bouts</td><td>raccorder sans pli</td><td>courbes qui se suivent</td></tr>
+<tr><td class="c">Périodique</td><td>fermer sans angle</td><td>courbes fermées</td></tr>
+<tr><td class="c">CrvDeviation</td><td>mesurer l'écart</td><td>avant d'accepter</td></tr>
+</tbody>
+</table>
+<p class="rubrique" style="margin-top:4mm">Glossaire</p>
+<dl class="glossaire">
+<dt>Interpolation</dt><dd>Une courbe qui passe exactement par des points.</dd>
+<dt>Approximation</dt><dd>Une courbe qui passe près des points, à une tolérance.</dd>
+<dt>Paramétrage des nœuds</dt><dd>La répartition du paramètre entre les points.</dd>
+<dt>Périodique</dt><dd>Fermée sans point de départ marqué.</dd>
+<dt>Reconstruire</dt><dd>Refaire une courbe avec moins de points de contrôle.</dd>
+</dl>
+<p class="plusloin" style="margin-top:3mm"><b>Pour aller plus loin</b> · le cours 159 sur la continuité des surfaces, et le cours 185 pour reporter une courbe sur une surface.</p>
+<div style="position:absolute; left:16mm; right:16mm; bottom:20mm; border-top:.3mm solid var(--line); padding-top:3mm; display:flex; justify-content:space-between; font-size:8.6pt;">
+<span>Cours terminé le ____ / ____ / ________</span><span>Suite : cours 185</span>
+</div>
+<div class="folio">6</div>
+<div class="pied">Cours 184 · Interpoler ou approcher une courbe</div>
+</section>
+</body>
+</html>
